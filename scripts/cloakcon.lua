@@ -15,6 +15,7 @@ local claw1 = piece 'claw1'
 local claw2 = piece 'claw2'
 local rshoulder = piece 'rshoulder'
 local rforearm = piece 'rforearm'
+local nanopoint = piece 'nanopoint'
 
 local thigh = {lthigh, rthigh}
 local shin = {lshin, rshin}
@@ -25,6 +26,7 @@ local SIG_IDLE = 1
 local SIG_WALK = 2
 
 local moving = false
+local isBuilding = false
 
 -- future-proof running animation against balance tweaks
 local runspeed = 1.37 * (UnitDefs[unitDefID].speed / 57)
@@ -37,15 +39,11 @@ local function GetSpeedMod()
 	return math.max(0.05, GG.att_MoveChange[unitID] or 1)
 end
 
-local function IsBuilding()
-	return GetUnitValue(COB.INBUILDSTANCE) == 1
-end
-
 local function Idle()
 	Signal(SIG_IDLE)
 	SetSignalMask(SIG_IDLE)
 
-	if moving or IsBuilding() then return end
+	if moving or isBuilding == true then return end
 
 	Sleep(3000)
 
@@ -90,7 +88,7 @@ local function Walk()
 
 		Turn(hips, z_axis, math.rad(-2)*sway, truespeed*math.rad(5))
 
-		if not IsBuilding() then
+		if not isBuilding == true then
 			Turn(head, y_axis, math.rad(8)*sway, truespeed*math.rad(23))
 			Turn(chest, y_axis, math.rad(-8)*sway, truespeed*math.rad(23))
 			Turn(larm, x_axis, math.rad(35)*sway, truespeed*math.rad(80))
@@ -137,7 +135,7 @@ local function StopWalk ()
 	Turn(lfoot, z_axis, math.rad(-3), math.rad(130))
 	Turn(rfoot, z_axis, math.rad(3), math.rad(130))
 
-	if not IsBuilding() then
+	if not isBuilding == true then
 		Turn(chest, y_axis, 0, math.rad(120))
 		Turn(larm, x_axis, 0, math.rad(80))
 		Turn(rshoulder, x_axis, 0, math.rad(60))
@@ -161,19 +159,23 @@ function script.StopMoving()
 end
 
 function script.StartBuilding(heading, pitch)
+	isBuilding = true
 	Signal(SIG_IDLE)
-	SetUnitValue(COB.INBUILDSTANCE, 1)
 	Turn(head, y_axis, 0, math.rad(115))
 	Turn(chest, y_axis, heading, math.rad(150))
 	Turn(larm, x_axis, 0, math.rad(80))
 	Turn(rshoulder, x_axis, math.rad(-90) - pitch, math.rad(150))
 	Turn(rforearm, x_axis, 0, math.rad(150))
-	Spin(rforearm, y_axis, math.rad(180))
+	WaitForTurn(chest, y_axis)
+	WaitForTurn(rshoulder, x_axis)
 	Turn(claw1, x_axis, math.rad(-30), math.rad(150))
 	Turn(claw2, x_axis, math.rad(30), math.rad(150))
+	Spin(rforearm, y_axis, math.rad(180))
+	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	isBuilding = false
 	SetUnitValue(COB.INBUILDSTANCE, 0)
 	Turn(rshoulder, x_axis, 0, math.rad(150))
 	Turn(rforearm, x_axis, 0, math.rad(150))
@@ -187,7 +189,7 @@ function script.StopBuilding()
 end
 
 function script.Create()
-	Spring.SetUnitNanoPieces(unitID, {claw1})
+	Spring.SetUnitNanoPieces(unitID, {nanopoint})
 	StartThread(GG.Script.SmokeUnit, unitID, {chest})
 	Turn(rthigh, y_axis, math.rad(-20))
 	Turn(lthigh, y_axis, math.rad(20))
