@@ -15,7 +15,7 @@ local leftLeg = { thigh=piece('lthigh'), uppercalf=piece('luppercalf'), lowercal
 
 local smokePiece = {torso}
 local nanoPieces = {emit}
-
+local isBuilding = false
 -- signals
 local SIG_BUILD = 1
 local SIG_MOVE = 2
@@ -71,9 +71,10 @@ local function Stopping()
 	Signal(SIG_MOVE)
 	SetSignalMask(SIG_MOVE)
 
-	Move(pelvis, y_axis, 0, 12)
+	if not isBuilding == true then
+		Move(pelvis, y_axis, 0, 12)
+	end
 	Turn(pelvis, z_axis, 0, math.rad(15) * PACE)
-	
 	Turn(rightLeg.thigh, x_axis, 0, math.rad(60) * PACE)
 	Turn(leftLeg.thigh, x_axis, 0, math.rad(60) * PACE)
 	Turn(rightLeg.uppercalf, x_axis, 0, math.rad(70) * PACE)
@@ -95,12 +96,10 @@ function script.StopMoving()
 	StartThread(Stopping)
 end
 
-local isBuilding = false
 function script.StartBuilding(heading, pitch)
 	Signal(SIG_BUILD)
 	SetSignalMask(SIG_BUILD)
-	SetUnitValue(COB.INBUILDSTANCE, 1)
-	isBuilding = false
+	isBuilding = true
 	
 	-- aim at target location
 	Turn(torso, y_axis, heading, math.rad(200) * PACE)
@@ -113,7 +112,9 @@ function script.StartBuilding(heading, pitch)
 	Turn(leftLeg.foot, x_axis, math.rad(-40), math.rad(40) * PACE)
 	Turn(rightLeg.uppercalf, x_axis, math.rad(40), math.rad(40) * PACE)
 	Turn(rightLeg.foot, x_axis, math.rad(-40), math.rad(40) * PACE)
+	WaitForMove(pelvis, y_axis)
 	WaitForTurn(torso, y_axis)
+	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 
 function script.QueryWeapon(num)
