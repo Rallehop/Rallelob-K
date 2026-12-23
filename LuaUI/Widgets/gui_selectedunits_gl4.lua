@@ -27,8 +27,6 @@ local DPatUnit
 local selectionShader, hoverSelectionVBO, localSelectionVBO, otherSelectionVBO
 local luaShaderDir                                          = "LuaUI/Widgets/Include/"
 
-local hasBadCulling                                         = ((Platform.gpuVendor == "AMD" and Platform.osFamily == "Linux") == true)
-
 -- Localize for speedups:
 local spIsUnitAllied                                        = Spring.IsUnitAllied
 local spGetGameFrame                                        = Spring.GetGameFrame
@@ -455,10 +453,6 @@ local function DrawSelections(preUnit)
 		return
 	end
 
-	if hasBadCulling then
-		gl.Culling(false)
-	end
-
 	selectionShader:Activate()
 
 	selectionShader:SetUniform("iconDistance", 99999) -- pass
@@ -582,16 +576,22 @@ function widget:Update(dt)
 
 	-- Ally/other selections
 	if checkSelectionType[OTHER_SEL] then
+		local addUnits = {}
 		for unitID, _ in pairs(WG.allySelUnits or {}) do
 			if Spring.ValidUnitID(unitID) and not newSelUnits[unitID] and (selUnits[unitID] or OTHER_SEL) == OTHER_SEL then
 				if not selUnits[unitID] then
-					AddSelected(unitID, useTeamcolor and spGetUnitTeam(unitID) or 252, otherSelectionVBO, false)
-					selUnits[unitID] = OTHER_SEL
+					addUnits[#addUnits + 1] = unitID
 				end
 				newSelUnits[unitID] = OTHER_SEL
 			end
 		end
+		-- Remove before adding, so that the table never grows while it still holds a dead unit.
 		CleanSelections(OTHER_SEL, newSelUnits)
+		for i = 1, #addUnits do
+			local unitID = addUnits[i]
+			AddSelected(unitID, useTeamcolor and spGetUnitTeam(unitID) or 252, otherSelectionVBO, false)
+			selUnits[unitID] = OTHER_SEL
+		end
 	end
 
     -- Prime hover to check again next time around, as we may have stopped selecting without making a selection
